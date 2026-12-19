@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fbfaf6"><title>우리 가족 체험 캘린더 🍓</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Malgun Gothic",sans-serif;background:#fbfaf6;color:#263344}
+*{box-sizing:border-box}body{margin:0}main{max-width:1000px;margin:auto;padding:18px 14px 70px}
+h1{font-size:clamp(25px,5vw,35px);line-height:1.2;letter-spacing:-.04em;margin:8px 0}h2{font-size:19px;margin:0}p{line-height:1.6}
+.hero,.section{background:white;border:1px solid #e8e5dd;border-radius:20px;padding:24px;margin-bottom:17px}
+.credit{font-size:12px;font-weight:750;letter-spacing:.05em;color:#7d8a92}
+.sub{font-size:14px;color:#697781;margin:9px 0}
+.summary{border-radius:12px;background:#f0f5ee;padding:14px;font-size:13px;color:#426047;line-height:1.8}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+button,select,input{font:inherit;border:1px solid #d7dee1;background:white;border-radius:11px;padding:12px;color:#263344}
+button{cursor:pointer}button:hover,a:hover{opacity:.86}
+.filters{display:flex;flex-wrap:wrap;gap:9px;margin:17px 0}
+.filters input{flex:2;min-width:190px}.filters select{flex:1;min-width:140px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 12px}
+.tiny{color:#75838a;font-size:12px;line-height:1.55}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.card{border:1px solid #e5e8e5;border-radius:15px;padding:18px;background:#fff;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:19px;line-height:1.4;margin:0}.meta{font-size:13px;color:#596b73;line-height:1.6}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{font-size:11px;border-radius:999px;background:#edf3e9;color:#55704f;padding:5px 9px}
+.tag.urgent{background:#fff1dc;color:#96621e}
+.links{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+a.link{font-size:13px;font-weight:650;color:#176b5b;background:#e8f5f0;border:1px solid #cde9dc;padding:10px 12px;text-decoration:none;border-radius:10px}
+a.link.secondary{background:#f3f5f8;border-color:#e1e6eb;color:#415f7b}
+.notice{background:#fff8e8;border:1px solid #f1dfb5;color:#806329;border-radius:12px;padding:13px;font-size:13px;line-height:1.65}
+@media(max-width:600px){.hero,.section{padding:17px}.cards{grid-template-columns:1fr}}
+</style></head><body><main>
+<section class="hero">
+<div class="credit">MADE BY 배우리아빠 ♡ · INDEPENDENT PROJECT</div>
+<h1>🍓 우리 가족 체험 캘린더</h1>
+<p class="sub">딸기 따기부터 동물 먹이주기까지! 아이와 직접 해보는 주말 체험을 찾아봐요 ♡</p>
+<div class="summary" id="summary">체험 활동 정보를 불러오는 중…</div>
+<div class="actions"><button id="share">공유하기 ♡</button><button id="copy">링크 복사</button></div>
+<div class="filters">
+<input id="search" type="search" placeholder="장소·지역·체험 내용 검색">
+<select id="type"><option value="">모든 체험</option><option value="딸기·수확">딸기·수확</option><option value="동물·생태">동물·생태</option></select>
+<select id="city"><option value="">전체 지역</option></select>
+<select id="sort"><option value="priority">먼저 예약 확인할 곳</option><option value="name">가나다순</option><option value="city">지역순</option></select>
+</div>
+<div class="notice"><b>정렬 기준:</b> 사전 예약이 필요하고 계절 운영되는 체험을 먼저 표시합니다. <b>실제 인기순·매진속도·잔여석 순위가 아닙니다.</b> 운영 날짜, 이용 연령, 예약 오픈 시간은 각 체험처에서 다시 확인해야 해요.</div>
+</section>
+<section class="section">
+<div class="head"><h2>체험 활동 찾아보기</h2><span id="count" class="tiny"></span></div>
+<div id="cards" class="cards"></div>
+</section>
+<p class="tiny">이 사이트는 기존 가족 공연 캘린더와 별개로 운영됩니다. 자료 점검은 새로운 체험 발견·예약 상태의 자동 검증을 의미하지 않습니다.</p>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const safe=t=>String(t||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let activities=[];
+function score(a){return (a.reservation_required?2:0)+(a.seasonal?1:0)}
+function render(){
+ const q=$("search").value.trim().toLowerCase(),t=$("type").value,c=$("city").value,sort=$("sort").value;
+ const list=activities.filter(a=>(!t||a.category===t)&&(!c||a.city===c)&&(!q||(a.name+" "+a.city+" "+a.description+" "+a.category).toLowerCase().includes(q)));
+ list.sort((a,b)=>sort==="name"?a.name.localeCompare(b.name,"ko"):sort==="city"?a.city.localeCompare(b.city,"ko")||a.name.localeCompare(b.name,"ko"):score(b)-score(a)||a.name.localeCompare(b.name,"ko"));
+ $("count").textContent=list.length+"곳";
+ $("cards").innerHTML=list.length?list.map(a=>{
+ const primary=/^https?:\/\//.test(a.reservation_url||"")?'<a class="link" href="'+safe(a.reservation_url)+'" target="_blank" rel="noopener noreferrer">예약 방법·일정 확인 ↗</a>':"";
+ const secondary=/^https?:\/\//.test(a.official_url||"")&&a.official_url!==a.reservation_url?'<a class="link secondary" href="'+safe(a.official_url)+'" target="_blank" rel="noopener noreferrer">공식 안내 보기 ↗</a>':"";
+ const badges='<span class="tag">'+safe(a.category)+'</span>'+(a.reservation_required?'<span class="tag urgent">예약 먼저 확인</span>':'<span class="tag">예약 방식 확인</span>')+(a.seasonal?'<span class="tag">계절 체험</span>':'');
+ return '<article class="card"><div class="tags">'+badges+'</div><h3>'+safe(a.name)+'</h3><div class="meta">📍 '+safe(a.city)+'</div><p style="font-size:14px;margin:0">'+safe(a.description)+'</p><div class="meta">🗓 '+safe(a.season)+'<br>🎟 '+safe(a.booking)+'<br>👶 '+safe(a.age)+'<br>🔎 마지막 자료 확인: '+safe(a.verified_date)+'</div><div class="links">'+primary+secondary+'</div><div class="tiny">※ 실시간 예약 가능 여부는 확인되지 않았습니다.</div></article>';
+ }).join(""):'<p class="tiny">검색 결과가 없습니다. 다른 지역이나 종류를 골라보세요.</p>';
+}
+["search","type","city","sort"].forEach(k=>$(k).addEventListener(k==="search"?"input":"change",render));
+$("copy").onclick=()=>navigator.clipboard.writeText(location.href).then(()=>alert("링크를 복사했어요!")).catch(()=>prompt("복사할 주소",location.href));
+$("share").onclick=async()=>{if(navigator.share){try{await navigator.share({title:"우리 가족 체험 캘린더",url:location.href});return}catch(e){if(e.name==="AbortError")return}}$("copy").click()};
+fetch("./data/activities.json",{cache:"no-store"}).then(r=>{if(!r.ok)throw Error("HTTP "+r.status);return r.json()}).then(j=>{
+ activities=Array.isArray(j.activities)?j.activities:[];
+ const cities=[...new Set(activities.map(x=>x.city))].sort((a,b)=>a.localeCompare(b,"ko"));
+ $("city").innerHTML='<option value="">전체 지역</option>'+cities.map(x=>'<option value="'+safe(x)+'">'+safe(x)+'</option>').join("");
+ $("summary").innerHTML='<b>체험 장소 '+activities.length+'곳</b> · 마지막 수동 자료 확인 '+safe(j.curated_on||"미확인")+'<div style="font-size:12px">예약 경쟁률·실시간 잔여석은 미확인 · 체험 날짜는 각 시설에서 확인</div>';
+ render();
+}).catch(e=>{$("summary").textContent="자료를 불러오지 못했어요: "+e.message;});
+</script></body></html>
